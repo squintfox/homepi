@@ -102,4 +102,9 @@ for stack_name, stack_path, stack_base_config in stack_specs:
         path=os.path.join(STACKS_PATH, stack_path),
         base_config=stack_base_config,
     )
-    stack.deploy_stack()
+    if stack_name in base_config.get_value('homepi', 'hpi_compose_stacks'):
+        print(f"Skipping stack deployment for {stack_name}, compose-only stack.")
+        stack.deploy_env_file(libraries=['homepi', 'homepi_shared', stack_name])
+        stack.migrate()
+    else:
+        stack.deploy_stack()

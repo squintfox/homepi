@@ -17,6 +17,7 @@ services:
     ports:
       - ${HPI_HTTPS_PORT}:443
       - 32400:32400  # for Plex
+      - 8920:8920  # for Jellyfin
     volumes:
       - ${HPI_LOCAL_DATA_PATH}/caddy:/data
     environment:

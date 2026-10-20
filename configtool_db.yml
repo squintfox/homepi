@@ -27,6 +27,11 @@ homepi:
             - files
             - monitor
             - backup
+        hpi_compose_stacks:
+          # these stacks are env only, they need to be deployed in compose rather than swarm
+          value:
+            - torrent
+            - usenet
       vaultwarden:
         hpi_vault_token:
           value: null
