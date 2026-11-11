@@ -1,0 +1,50 @@
+services:
+  ## Required for TLS/HTTPS
+  caddy:
+    image: registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/hpi-caddy:latest
+    user: ${HPI_APP_UID}:${HPI_APP_GID}
+    ports:
+      - ${HPI_HTTPS_PORT}:443
+      - 32400:32400  # for Plex
+      - 8920:8920  # for Jellyfin
+    volumes:
+      - ${HPI_LOCAL_DATA_PATH}/caddy:/data
+    environment:
+      DOCKER_HOST: tcp://caddy-dockerproxy:2375
+      CADDY_INGRESS_NETWORKS: webproxy-backend
+    networks:
+      - webproxy-backend
+    # cert issuance gets messed up when using the internal resolver
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    labels:
+      loggifly.monitor: "true"
+      loggifly.ignore_keywords: "aborting with incomplete response"
+
+  caddy-dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    environment:
+      - CONTAINERS=1 # Allow access to viewing containers
+      - SERVICES=1 # Allow access to viewing services (necessary when using Docker Swarm)
+      - TASKS=1 # Allow access to viewing tasks (necessary when using Docker Swarm)
+      - CONFIGS=1 # Allow caddy to read Swarm configs through the proxy
+      - NETWORKS=1 # Allow reverse proxies to inspect attached networks
+      - SWARM=1 # Allow caddy to query Swarm state required for ingress discovery
+      - NODES=1 # Allow access to node metadata used by Swarm-aware lookups
+      - INFO=1 # Allow basic Docker daemon information lookups
+      - POST=0 # Disallow any POST requests (container creation, etc.) for security hardening
+      - LOG_LEVEL=notice
+    networks:
+      - webproxy-backend
+    # ports:
+    #   - 127.0.0.1:2375:2375
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+networks:
+  webproxy-backend:
+    external: true
+    name: webproxy-backend

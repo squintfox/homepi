@@ -1,0 +1,121 @@
+services:
+  scheduler:
+    image: crazymax/swarm-cronjob:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      TZ: ${HPI_TIME_ZONE}
+      LOG_LEVEL: 'info'
+      LOG_JSON: 'false'
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+  ## Required for container build, then deploy with portainer
+  registry:
+    image: registry:3
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    user: ${HPI_APP_UID}:${HPI_APP_GID}
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      REGISTRY_LOG_LEVEL: info
+      REGISTRY_LOG_FORMAT: text
+      # REGISTRY_LOG_ACCESSLOG_DISABLED: "true"
+    volumes:
+      - ${HPI_LOCAL_DATA_PATH}/registry:/var/lib/registry
+    # ports:
+    #   - "5000:5000"
+    networks:
+      - webproxy-backend
+    # dns:
+    #   - 127.0.0.53
+    labels:
+      caddy: registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}
+      caddy.reverse_proxy: "{{upstreams 5000}}"
+      caddy.tls.propagation_delay: 120s
+      caddy.tls.dns: desec
+      caddy.tls.dns.token: ${HPI_DESEC_TOKEN}
+      loggifly.monitor: "true"
+      loggifly.ignore_keywords: "blob unknown"
+
+  ## Required for everything else
+  portainer:
+    image: portainer/portainer-ce:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    # ports:
+    #   - "9000:9000"
+    volumes:
+      - ${HPI_LOCAL_DATA_PATH}/portainer:/data
+    environment:
+      - TZ=${HPI_TIME_ZONE}
+    networks:
+      - webproxy-backend
+    labels:
+      caddy: manage${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}
+      caddy.reverse_proxy: "{{upstreams 9000}}"
+      caddy.tls.propagation_delay: 120s
+      caddy.tls.dns: desec
+      caddy.tls.dns.token: ${HPI_DESEC_TOKEN}
+    deploy:
+      labels:
+        - homepage.group=Network & Administration
+        - homepage.name=Manage
+        - homepage.icon=sh-portainer-light
+        - homepage.href=https://manage${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/
+        # - homepage.description=Manage
+
+  portainer-agent:
+    image: portainer/agent:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    # ports:
+    #   - "9001:9001"
+    environment:
+      CAP_HOST_MANAGEMENT: 1
+      AGENT_CLUSTER_ADDR: localhost
+    networks:
+      - webproxy-backend
+    # dns:
+    #   - 127.0.0.53
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+      - /:/host
+
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    environment:
+      - CONTAINERS=1 # Allow access to viewing containers
+      - SERVICES=1 # Allow access to viewing services (necessary when using Docker Swarm)
+      - TASKS=1 # Allow access to viewing tasks (necessary when using Docker Swarm)
+      - CONFIGS=1 # Allow caddy to read Swarm configs through the proxy
+      - NETWORKS=1 # Allow reverse proxies to inspect attached networks
+      - SWARM=1 # Allow caddy to query Swarm state required for ingress discovery
+      - NODES=1 # Allow access to node metadata used by Swarm-aware lookups
+      - INFO=1 # Allow basic Docker daemon information lookups
+      - POST=0 # Disallow any POST requests (container creation, etc.) for security hardening
+      - LOG_LEVEL=notice
+    networks:
+      - webproxy-backend
+    # dns:
+    #   - 127.0.0.53
+    # ports:
+    #   - 127.0.0.1:2375:2375
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+networks:
+  webproxy-backend:
+    external: true
+    name: webproxy-backend

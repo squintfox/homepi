@@ -10,4 +10,4 @@ class DummyClass:
 BASE_PATH = os.path.dirname(
     os.path.dirname(os.path.abspath(inspect.getsourcefile(DummyClass) or ''))
 )
-CONFIG_PATH = os.path.join(BASE_PATH)
+CONFIG_PATH = os.path.join(BASE_PATH, 'hpi-stacks')

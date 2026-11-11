@@ -214,12 +214,6 @@ class Stack:
             )
             return
 
-        if plan_applyable is None:
-            print(
-                "Plan includes changes but does not provide applyability metadata. "
-                "Proceeding with apply."
-            )
-
         # Apply changes
         apply_log = workspace.apply()
         if apply_log.errors:

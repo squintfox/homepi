@@ -1,0 +1,19 @@
+services:
+  load:
+    image: hpi-command:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # allows configtool to set UID/GID in .env file
+        HPI_APP_UID: ${HPI_APP_UID:-1000}
+        HPI_APP_GID: ${HPI_APP_GID:-1000}
+    # when running local, have the service auto-start
+    deploy:
+      replicas: 1
+
+  load-initialize:
+    image: hpi-command:local
+
+  pull:
+    image: hpi-command:local

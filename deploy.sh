@@ -102,7 +102,7 @@ else
 fi
 
 # Enable cgroup memory settings for docker monitoring
-# TODO: doesn't work on debian
+# TODO: don't need on Debian
 
 sudo grep -q "cgroup_enable=cpuset cgroup_enable=memory cgroup_memory=1" /boot/firmware/cmdline.txt \
   || sudo sed -i 's/$/ cgroup_enable=cpuset cgroup_enable=memory cgroup_memory=1/' /boot/firmware/cmdline.txt

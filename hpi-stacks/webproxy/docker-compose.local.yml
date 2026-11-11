@@ -1,0 +1,6 @@
+services:
+  caddy:
+    image: hpi-caddy:local
+    build:
+      context: .
+      dockerfile: Dockerfile

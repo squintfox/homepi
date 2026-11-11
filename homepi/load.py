@@ -1,8 +1,27 @@
+import argparse
 import os
+import sys
 
 import requests
 from constants import CONFIG_PATH
 from stack import Stack
+
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    '--initialize',
+    action='store_true',
+    default=False,
+    help='generate environment files and exit before deploying stacks',
+)
+parser.add_argument(
+    '--command-deploy-only',
+    action='store_true',
+    default=False,
+    help='allow deployment of the command stack. skipped when --initialize is specified',
+)
+args = parser.parse_args()
+initialize = args.initialize
+command_deploy_only = args.command_deploy_only
 
 
 def set_technitium_token_from_env() -> None:
@@ -43,33 +62,27 @@ def set_technitium_token_from_env() -> None:
     )
 
 
+STACKS_PATH = os.path.join('/', 'stacks')
+# STACKS_PATH = 'C:\\git\\homepi-stacks'
+
+
+def resolve_stack_path(stack_name):
+    """Find stack in CONFIG_PATH first, then fall back to STACKS_PATH."""
+    config_stack_path = os.path.join(CONFIG_PATH, stack_name)
+    if os.path.exists(config_stack_path):
+        return config_stack_path
+    return os.path.join(STACKS_PATH, stack_name)
+
+
 base_stack = Stack(name='homepi', path=CONFIG_PATH)
 base_config = base_stack.config
 if base_config:
     base_config.deploy_env()
 
-    LOCAL_DATA_PATH = os.path.join('/', 'local-data')
-    STACKS_PATH = os.path.join('/', 'stacks')
-    # STACKS_PATH = 'C:\\git\\homepi-stacks'
-
-    crit_stack = Stack(
-        name='homepi-critical',
-        path=os.path.join(CONFIG_PATH, 'homepi-critical'),
-        base_config=base_config,
-    )
-    cmd_stack = Stack(
-        name='homepi-command',
-        path=os.path.join(CONFIG_PATH, 'homepi-command'),
-        base_config=base_config,
-    )
-
     # print("Current HomePi-related environment variables:")
     # for key in sorted(os.environ):
     #     if key.startswith(('HPI_', 'TF_VAR_', 'CFGT_')):
     #         print(f"{key}=***")
-
-    print("\nDeploying critical .env file with secrets...")
-    crit_stack.deploy_env_file(libraries=['homepi', 'homepi_shared'])
 
     # # TODO: Print contents of the .env file
     # env_file_path = crit_stack.env_file
@@ -79,31 +92,43 @@ if base_config:
     #         print(env_file.read())
     # except FileNotFoundError:
     #     print(f"\nCritical .env file not found at: {env_file_path}")
-
-    print("Deploying command .env file with secrets...")
-    cmd_stack.deploy_env_file(libraries=['homepi', 'homepi_shared'])
 else:
     raise RuntimeError("Base config is required for setup but was not found.")
 
+if initialize:
+    # run migrations then, run TF for Technitium initialization, which is required for
+    # the DNS stack
+    set_technitium_token_from_env()
+    dns_initial = Stack(
+        name='hpi-dns-initial',
+        path=os.path.join(CONFIG_PATH, 'dns-initial'),
+        base_config=base_config,
+    )
+    dns_initial.deploy_env_file(libraries=['homepi', 'homepi_shared'])
+    dns_initial.deploy_stack()
+    print("First run detected. Exiting after DNS initialization.")
+    sys.exit(0)
 
-# run migrations then, run TF for Technitium initialization, which is required for
-# the DNS stack
-set_technitium_token_from_env()
-crit_stack.deploy_stack()
+if command_deploy_only:
+    print("Deploying command stack.")
+    command_stack = Stack(
+        name='command',
+        path=resolve_stack_path('command'),
+        base_config=base_config,
+    )
+    command_stack.deploy_stack()
+    print("Command stack deployed successfully.  Exiting.")
+    sys.exit(0)
 
-stack_specs = []
-for stack in base_config.get_value('homepi', 'hpi_stacks_enabled'):
-    stack_specs.append((stack, stack, base_config))
-
-for stack_name, stack_path, stack_base_config in stack_specs:
+for stack_name in base_config.get_value('homepi', 'hpi_stacks_enabled'):
     print(f"\nDeploying stack: {stack_name}")
     stack = Stack(
         name=stack_name,
-        path=os.path.join(STACKS_PATH, stack_path),
-        base_config=stack_base_config,
+        path=resolve_stack_path(stack_name),
+        base_config=base_config,
     )
-    if stack_name in base_config.get_value('homepi', 'hpi_compose_stacks'):
-        print(f"Skipping stack deployment for {stack_name}, compose-only stack.")
+    if stack_name in base_config.get_value('homepi', 'hpi_skip_stack_deploy'):
+        print(f"Skipping Portainer stack deployment for {stack_name}.")
         stack.deploy_env_file(libraries=['homepi', 'homepi_shared', stack_name])
         stack.migrate()
     else:

@@ -98,19 +98,15 @@ cp configtool_db.user.slim.yml configtool_db.user.yml
 # Make your updates
 nano configtool_db.user.yml
 
-# Allows image build before the local registry is loaded
-./deploy_command.sh --local
-./exec_shell.sh
-
-# From inside the container (it is expected to fail on individual stacks)
-./run.sh
-exit
-
+```bash
+./local/build_local.sh --uid 1000 --gid 1000
+./local/run_local_load.sh --initialize
+```
 ./deploy_critical.sh
 ./exec_shell.sh
 
 # From inside the container (it will still fail)
-./run.sh
+./run.sh --initialize
 exit
 ```
 

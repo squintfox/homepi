@@ -1,0 +1,32 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    dns:
+      - ${HPI_LOCAL_IP_ADDRESS}
+    user: ${HPI_APP_UID}:${HPI_APP_GID}
+    volumes:
+      - ${HPI_LOCAL_DATA_PATH}/vaultwarden:/data
+    environment:
+      DOMAIN: 'https://vault${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}'
+      # ADMIN_TOKEN: xxxxxxx  # this isn't necessary for bw cli
+      SIGNUPS_ALLOWED: 'true'
+    networks:
+      - webproxy-backend
+    labels:
+      caddy: vault${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}
+      caddy.reverse_proxy: "{{upstreams 80}}"
+      caddy.tls.propagation_delay: 120s
+      caddy.tls.dns: desec
+      caddy.tls.dns.token: ${HPI_DESEC_TOKEN}
+    deploy:
+      labels:
+        - homepage.group=Home & Planning
+        - homepage.name=Vault
+        - homepage.icon=sh-vaultwarden
+        - homepage.href=https://vault${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/
+        # - homepage.description=Vault
+
+networks:
+  webproxy-backend:
+    external: true
+    name: webproxy-backend
