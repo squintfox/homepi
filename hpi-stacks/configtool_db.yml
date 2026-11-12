@@ -12,22 +12,22 @@ homepi:
       default:
         # used to append a suffix to the dns hostnames (e.g., for subdomains or multiple instances)
         hpi_hostname_suffix:
-          value: ''
+          value: ""
           env:
             - HPI_HOSTNAME_SUFFIX
             - TF_VAR_HPI_HOSTNAME_SUFFIX
         hpi_local_data_path:
-          value: '/opt/homepi/local-data'
+          value: "/opt/homepi/local-data"
           env:
             - HPI_LOCAL_DATA_PATH
             - TF_VAR_HPI_LOCAL_DATA_PATH
         hpi_repo_url:
-          value: 'https://github.com/squintfox/homepi'
+          value: "https://github.com/squintfox/homepi"
           env:
-            - HPI_STACKS_REPO_URL
-            - TF_VAR_HPI_STACKS_REPO_URL
+            - HPI_REPO_URL
+            - TF_VAR_HPI_REPO_URL
         hpi_stacks_repo_url:
-          value: 'https://github.com/squintfox/homepi-stacks'
+          value: "https://github.com/squintfox/homepi-stacks"
           env:
             - HPI_STACKS_REPO_URL
             - TF_VAR_HPI_STACKS_REPO_URL
@@ -54,7 +54,7 @@ homepi:
         hpi_vault_token:
           value: null
           secret_namespace: homepi_secrets.hpi_vault_token
-          env: 
+          env:
             - HPI_VAULT_TOKEN
             - TF_VAR_HPI_VAULT_TOKEN
             - CFGT_VAULTWARDEN_PASSWORD
@@ -62,23 +62,23 @@ homepi:
     homepi_shared:
       default:
         hpi_time_zone:
-          value: 'America/Los_Angeles'
+          value: "America/Los_Angeles"
           env:
             - HPI_TIME_ZONE
             - TF_VAR_HPI_TIME_ZONE
         hpi_app_uid:
-          value: '1000'
+          value: "1000"
           env:
             - HPI_APP_UID
             - TF_VAR_HPI_APP_UID
         hpi_app_gid:
-          value: '1000'
+          value: "1000"
           env:
             - HPI_APP_GID
             - TF_VAR_HPI_APP_GID
       network:
         hpi_https_port:
-          value: '443'
+          value: "443"
           env:
             - HPI_HTTPS_PORT
             - TF_VAR_HPI_HTTPS_PORT
@@ -110,19 +110,19 @@ homepi:
         secret_type:
           value: file
         file-path:
-          value: '/run/secrets/hpi_desec_token'
+          value: "/run/secrets/hpi_desec_token"
       hpi_portainer_token:
         secret_type:
           value: file
         file-path:
-          value: '/run/secrets/hpi_portainer_token'
+          value: "/run/secrets/hpi_portainer_token"
       hpi_vault_token:
         secret_type:
           value: file
         file-path:
-          value: '/run/secrets/hpi_vault_token'
+          value: "/run/secrets/hpi_vault_token"
       hpi_tfstate_passphrase:
         secret_type:
           value: file
         file-path:
-          value: '/run/secrets/hpi_tfstate_passphrase'
+          value: "/run/secrets/hpi_tfstate_passphrase"

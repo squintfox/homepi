@@ -92,7 +92,7 @@ class Stack:
             stack_config = None
         return stack_config
 
-    def migrate(self):
+    def migrate(self) -> bool:
         if os.path.exists(self.migration_script):
             try:
                 result = subprocess.run(
@@ -106,10 +106,12 @@ class Stack:
                     print(result.stdout)
                 if result.stderr:
                     print(result.stderr)
+                return True
             except FileNotFoundError:
                 print(
                     'bash was not found. Install bash or run this script in a Unix-like environment.'
                 )
+                return False
             except subprocess.CalledProcessError as exc:
                 print(
                     f'Failed to run {self.migration_script} for stack "{self.name}". Exit code: {exc.returncode}'
@@ -118,10 +120,12 @@ class Stack:
                     print(exc.stdout)
                 if exc.stderr:
                     print(exc.stderr)
+                return False
         else:
             print(
                 f'migrate.sh for stack "{self.name}" not found at: {self.migration_script}'
             )
+        return True
 
     def deploy_env_file(self, libraries: list[str] | None = None):
         """Deploy the .env file for this stack, merging in any secrets from the provided config."""
@@ -148,11 +152,12 @@ class Stack:
         if detail:
             print(f"{prefix} detail: {detail}")
 
-    def deploy_stack(self):
+    def deploy_stack(self) -> bool:
         """Deploy the stack using OpenTofu."""
         print(f'Deploy target stack: "{self.name}" at {self.tofu_path}')
         # run any migrations
-        self.migrate()
+        if not self.migrate():
+            return False
 
         # you shouldn't need to write env files for portainer stacks
         # though if you left it there, it would theoretically also deploy from the CLI, though
@@ -171,7 +176,7 @@ class Stack:
             print("Configuration is invalid!")
             for diagnostic in validation.diagnostics:
                 self._print_diagnostic('Error', diagnostic)
-            return
+            return False
 
         # Create and review a plan
         plan_log, plan = workspace.plan()
@@ -179,7 +184,7 @@ class Stack:
             for err in plan_log.errors:
                 self._print_diagnostic('Plan error', err)
             print("Plan reported errors — skipping apply.")
-            return
+            return False
 
         if plan is None:
             print("No plan produced — skipping apply.")
@@ -187,11 +192,11 @@ class Stack:
                 "OpenTofu did not emit a saved plan file. This can happen when planning "
                 "fails before plan output is written."
             )
-            return
+            return False
 
         if plan.errored:
             print("Plan errored — skipping apply.")
-            return
+            return False
 
         print(
             f"Plan: {plan_log.added} added, "
@@ -202,7 +207,7 @@ class Stack:
         has_changes = any((plan_log.added, plan_log.changed, plan_log.removed))
         if not has_changes:
             print("No changes detected — stack is already up to date.")
-            return
+            return True
 
         # Some OpenTofu/plan JSON combinations omit applyability metadata.
         plan_applyable = getattr(plan, 'applyable', None)
@@ -212,7 +217,7 @@ class Stack:
                 "Plan reports applyable=false. "
                 "Skipping apply because OpenTofu marked this plan as not applyable."
             )
-            return
+            return False
 
         # Apply changes
         apply_log = workspace.apply()
@@ -225,7 +230,7 @@ class Stack:
                 f"{apply_log.changed} changed, "
                 f"{apply_log.removed} removed"
             )
-            return
+            return False
 
         print(
             f"Applied: {apply_log.added} added, "
@@ -237,3 +242,4 @@ class Stack:
         outputs = workspace.output()
         for name, output in outputs.items():
             print(f"{name}: {output.value} (type: {output.type})")
+        return True

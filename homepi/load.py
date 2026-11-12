@@ -105,19 +105,26 @@ if initialize:
         base_config=base_config,
     )
     dns_initial.deploy_env_file(libraries=['homepi', 'homepi_shared'])
-    dns_initial.deploy_stack()
+    if not dns_initial.deploy_stack():
+        print("DNS initialization deployment failed.", file=sys.stderr)
+        sys.exit(1)
     print("First run detected. Exiting after DNS initialization.")
     sys.exit(0)
 
 if command_deploy_only:
-    print("Deploying command stack.")
-    command_stack = Stack(
-        name='command',
-        path=resolve_stack_path('command'),
-        base_config=base_config,
-    )
-    command_stack.deploy_stack()
-    print("Command stack deployed successfully.  Exiting.")
+    # command requires also build because build allows the image to push to the registry
+    stacks = ['build', 'command']
+    for stack in stacks:
+        print(f"Deploying {stack} stack.")
+        deploy_stack = Stack(
+            name=stack,
+            path=resolve_stack_path(stack),
+            base_config=base_config,
+        )
+        if not deploy_stack.deploy_stack():
+            print(f"{stack} stack deployment failed.", file=sys.stderr)
+            sys.exit(1)
+    print("Stack deployment completed. Exiting.")
     sys.exit(0)
 
 for stack_name in base_config.get_value('homepi', 'hpi_stacks_enabled'):
@@ -128,8 +135,12 @@ for stack_name in base_config.get_value('homepi', 'hpi_stacks_enabled'):
         base_config=base_config,
     )
     if stack_name in base_config.get_value('homepi', 'hpi_skip_stack_deploy'):
-        print(f"Skipping Portainer stack deployment for {stack_name}.")
+        print(f"Skipping Portainer deployment for {stack_name}.")
         stack.deploy_env_file(libraries=['homepi', 'homepi_shared', stack_name])
-        stack.migrate()
+        if not stack.migrate():
+            print(f"Migration failed for stack '{stack_name}'.", file=sys.stderr)
+            sys.exit(1)
     else:
-        stack.deploy_stack()
+        if not stack.deploy_stack():
+            print(f"Deployment failed for stack '{stack_name}'.", file=sys.stderr)
+            sys.exit(1)

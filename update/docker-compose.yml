@@ -12,6 +12,8 @@ services:
       - WATCHTOWER_NOTIFICATION_EMAIL_SERVER_TLS_SKIP_VERIFY=true
       - WATCHTOWER_NOTIFICATION_EMAIL_SERVER_PORT=2525
 
+
+
   homepi-updater:
     build:
       context: .

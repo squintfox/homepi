@@ -12,8 +12,5 @@ services:
     deploy:
       replicas: 1
 
-  load-initialize:
-    image: hpi-command:local
-
   pull:
     image: hpi-command:local

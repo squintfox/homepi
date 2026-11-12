@@ -16,25 +16,6 @@ if [[ -f "$ENV_FILE" ]]; then
 	set +a
 fi
 
-INITIALIZE_OPTION=false
-while [[ $# -gt 0 ]]; do
-	case "$1" in
-		--initialize)
-			INITIALIZE_OPTION=true
-			shift
-			;;
-		-h|--help)
-			echo "Usage: $0 [--initialize]"
-			exit 0
-			;;
-		*)
-			echo "Unknown argument: $1" >&2
-			echo "Usage: $0 [--initialize]" >&2
-			exit 1
-			;;
-	esac
-done
-
 # Ensure shared external network exists before stack deploy.
 if docker network inspect "$WEBPROXY_NETWORK_NAME" >/dev/null 2>&1; then
 	NETWORK_DRIVER="$(docker network inspect -f '{{.Driver}}' "$WEBPROXY_NETWORK_NAME")"
@@ -52,12 +33,8 @@ fi
 # Run "load" as a one-off swarm service (not part of the stack).
 SERVICE_NAME="homepi-load-local"
 docker service rm "$SERVICE_NAME" >/dev/null 2>&1 || true
-trap 'docker service rm "$SERVICE_NAME" >/dev/null 2>&1 || true' EXIT
 
-LOAD_COMMAND="git -C /stacks/ pull && git pull && uv run homepi/load.py"
-if [[ "$INITIALIZE_OPTION" == true ]]; then
-	LOAD_COMMAND+=" --initialize"
-fi
+LOAD_COMMAND='git -C /stacks/ pull && git pull && uv run homepi/load.py "$@"'
 
 docker service create \
 	--name "$SERVICE_NAME" \
@@ -77,7 +54,7 @@ docker service create \
 	--secret hpi_desec_token \
 	--secret hpi_tfstate_passphrase \
 	hpi-command:local \
-	bash -c "$LOAD_COMMAND" >/dev/null
+	bash -c "$LOAD_COMMAND" -- "$@" >/dev/null
 
 docker service logs --follow --raw "$SERVICE_NAME" &
 LOGS_PID=$!
@@ -85,9 +62,10 @@ while :; do
 	STATE="$(docker service ps "$SERVICE_NAME" --format '{{.CurrentState}}' --no-trunc | head -n1)"
 	case "$STATE" in
 		Complete*) break ;;
-		Failed*|Rejected*|Shutdown*) sleep 1; kill "$LOGS_PID" 2>/dev/null || true; echo "load $STATE" >&2; exit 1 ;;
+		Failed*|Rejected*|Shutdown*) sleep 1; kill "$LOGS_PID" 2>/dev/null || true; echo "load $STATE" >&2; echo "Load task logs remain available with: docker service logs --raw $SERVICE_NAME" >&2; exit 1 ;;
 	esac
 	sleep 2
 done
 sleep 1
 kill "$LOGS_PID" 2>/dev/null || true
+echo "Load task logs remain available with: docker service logs --raw $SERVICE_NAME"

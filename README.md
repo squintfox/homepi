@@ -7,8 +7,6 @@ A self-hosted home server stack running on a Raspberry Pi with Docker Swarm and 
 Before starting, make sure you have:
 
 - A [deSEC](https://desec.io) account with a registered domain and nameservers pointing to deSEC
-- A [GitHub](https://github.com) account (for Home Assistant)
-- A Gmail account
 
 ## 1. Raspberry Pi OS Lite (Initial Setup)
 
@@ -96,40 +94,20 @@ sudo systemctl restart NetworkManager
 cp configtool_db.user.slim.yml configtool_db.user.yml
 
 # Make your updates
+# You should begin with only critical stacks enabled and all critical stacks added to skip deploy (this allows all env files to be set first)
 nano configtool_db.user.yml
 
 ```bash
-./local/build_local.sh --uid 1000 --gid 1000
+./local/build_command_local.sh --uid 1000 --gid 1000
 ./local/run_local_load.sh --initialize
-```
-./deploy_critical.sh
-./exec_shell.sh
-
-# From inside the container (it will still fail)
-./run.sh --initialize
-exit
+./local/run_local_load.sh 
+./local/build_webproxy_local.sh
+./local/start_setup_mode.sh
 ```
 
-After this, wait while Let's Encrypt issues certificates. This can take several minutes.
-Use `./monitor_critical.sh` to validate progress.
+### Bootstrap Setup
 
-```bash
-# When finished, force a service restart so you can build the caddy container now that
-# the registry is up
-./deploy_critical.sh --no-build --force
-```
-
-## Post-Bootstrap Setup
-
-At this point Technitium should be running. You can set your local PC to use the HomePi IP as its DNS server for configuration, but you still need your home network to forward DNS queries to HomePi.
-
-### DNS (Technitium)
-
-Log into <https://dns.[YOUR_DOMAIN]> and change the admin password.
-
-- Default: `admin/admin`
-- Apps -> App Store
-  - Install `Query Logs (Sqlite)`
+All critical services should now be running and accessible after cert issuance.  You can set your local PC to use the HomePi IP as its DNS server for configuration, but you still need your home network to forward DNS queries to HomePi.
 
 ### Management (Portainer)
 
@@ -156,16 +134,32 @@ Log into <https://vault.[YOUR_DOMAIN]> and set an admin password.
 # Use the master password from Vaultwarden
 ./update_docker_secret.sh --secret hpi_vault_token
 ```
+Update `configtool_db.user.yml` and remove the skip deploy variable.
+
+```bash
+./local/run_local_load.sh 
+./local/stop_setup_mode.sh
+./local/run_local_load.sh --command-deploy-only
+```
+Scale the build-command and build-webproxy services to 1 and let them push to the registry.
+
+Stop the setup mode services except hpi-mgmt and redeploy the stacks in portainer.  Then redeploy hpi-mgmt and stop setup mode.
+
+### DNS (Technitium)
+
+Log into <https://dns.[YOUR_DOMAIN]> and change the admin password.
+
+- Default: `admin/admin`
+- Apps -> App Store
+  - Install `Query Logs (Sqlite)`
+
+## Recommended Stacks
 
 ### Seed Vaultwarden Secrets
 
 Create these items in Vaultwarden:
 
 - Folder: `homepi`
-- Secret: `hpi_code_server`
-  - Folder: `homepi`
-  - Username: [blank]
-  - Password: use the password generator (this is your VS Code login password)
 - Secret: `hpi_beszel_agent`
   - Folder: `homepi`
   - Username: [blank]
@@ -179,7 +173,7 @@ Create these items in Vaultwarden:
   - Username: `speedtest`
   - Password: use the password generator (this is your Postgres password)
 
-Then add `replicas=1` to the `homepi-command_run` service. This runs deployment of the stacks. Once stacks are loaded and Caddy has issued all certificates, proceed.
+Update `configtool_db.user.yml` and modify hpi_stacks_enabled to your list, or remove to accept defaults.
 
 ### Monitoring (Beszel)
 
@@ -192,12 +186,8 @@ Log into <https://monitoring.[YOUR_DOMAIN]> and set an admin password.
     - Host/IP: `/beszel_socket/beszel.sock`
   - Record the Public Key value
 - Update Vaultwarden secret `hpi_beszel_agent` with that Public Key value
-- In Portainer, go to Stacks -> `monitor`
-  - This is a temporary step because Portainer env vars cannot be overwritten without forcing a TF change
-  - Environment Variables
-    - `BESZEL_AGENT_PASSWORD`: previous Public Key value
-- Save Settings
-- Pull and Redeploy
+- Run hpi-command_load
+- Pull and Redeploy (may not be necessary)
 
 ### Speedtest Tracker
 
@@ -207,22 +197,6 @@ Log into <https://speedtest.[YOUR_DOMAIN]> and set up an admin account.
 - Log in -> top-right profile
 - Update email and password
 
-# TODO:
-
-- select a stack loading
-- email
-- backups
-- smb (no pw, all mount)
-- plex (no requirements)
-- how to update command/critical?
-- how do you get full updates, with potainer doing a stack pull?
-- !! you don't need a critical stack anymore, you can build in a container and upload to registry
-  - well you probably still do, portainer, registry and caddy
-  - but you can build command in a container now and update without SSH
-  - same with caddy
-
-## Recommended Stacks
-
 ### update
 
 Create in Vaultwarden a new secret named `hpi_shepherd_registry`:
@@ -231,20 +205,6 @@ Create in Vaultwarden a new secret named `hpi_shepherd_registry`:
 - Folder: `homepi`
 - Username: [Docker Hub username]
 - Password: [Docker Hub password]
-
-### email (Gmail)
-
-Gmail blocks less secure apps, so use an App Password:
-
-1. Go to [Google Account Security](https://myaccount.google.com/intro/security).
-2. Enable 2-Step Verification.
-3. Create an App Password -> Mail -> Other -> name it `homepi`.
-4. Use that app password (not your normal Gmail password) in the setup script.
-
-```bash
-cd /var/opt/homepi
-./gmail_setup.sh
-```
 
 ### assets (Snipe-IT)
 
@@ -262,92 +222,3 @@ Then in the site UI:
    - Check Generate auto-incrementing asset tags
    - Email domain: `[yourdomain.com]`
 3. Import each CSV file as its noted type.
-
-### automate (Home Assistant)
-
-```bash
-cd /var/opt/homepi
-./homeassistant_setup.sh
-
-cd /var/opt/homepi/automate
-docker compose restart
-```
-
-Then in the site UI:
-
-1. Create my smart home and set username, password, and address.
-
-#### Install HACS (requires GitHub account)
-
-```bash
-cd /var/opt/homepi/automate
-docker compose exec -it homeassistant bash
-```
-
-Inside the container:
-
-```bash
-wget -O - https://get.hacs.xyz | bash -
-```
-
-Exit the container, then restart:
-
-```bash
-docker compose restart
-```
-
-Back in the UI: Settings -> Devices and Services -> Add Integration -> HACS -> authenticate with GitHub.
-
-### backup (backrest / Restic / rclone)
-
-#### 1. Create a Google Drive OAuth Client
-
-Follow <https://rclone.org/drive/#making-your-own-client-id>:
-
-1. Go to <https://console.developers.google.com/>.
-2. Create a project named `homepi`.
-3. Enable the Google Drive API.
-4. Go to Credentials -> Configure consent screen:
-   - App name: `homepi`
-   - User type: `External`
-   - Add your email under Test Users
-5. Under Data Access -> Add scopes, paste:
-
-   ```text
-   https://www.googleapis.com/auth/docs,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/drive.metadata.readonly
-   ```
-
-6. Go back to Credentials -> Create Credentials -> OAuth client ID:
-   - Type: `Desktop app`
-   - Name: `homepi`
-
-#### 2. Configure rclone
-
-```bash
-cd /var/opt/homepi/backup
-docker compose exec backrest rclone config
-```
-
-When prompted:
-
-| Prompt               | Value                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| Name                 | `google_drive`                                                                                        |
-| Storage type         | `20` (Google Drive)                                                                                   |
-| Client ID            | your client ID                                                                                        |
-| Client Secret        | your key                                                                                              |
-| Scope                | `1` (full access)                                                                                     |
-| Service account file | blank                                                                                                 |
-| Advanced config      | `N`                                                                                                   |
-| Web browser auth     | `N` (download rclone for Windows from <https://rclone.org/downloads/>, run locally, then paste token) |
-| Shared drive         | `N`                                                                                                   |
-| Save                 | `Y`                                                                                                   |
-| Quit                 | `Q`                                                                                                   |
-
-#### 3. Configure backrest
-
-1. Set `instance_id` to `homepi`.
-2. Enable auth and set an admin password.
-3. Add a repo (refer to `default-config.json` on your local machine).
-   - Save your encryption key. It cannot be recovered.
-4. Add a plan.

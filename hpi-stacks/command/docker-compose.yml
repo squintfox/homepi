@@ -40,20 +40,7 @@ services:
       replicas: 0
       restart_policy:
         condition: none
-
-  load-initialize:
-    <<: *command-base
-    command:
-      [
-        "bash",
-        "-c",
-        "git -C /stacks/ pull && git pull && uv run homepi/load.py --initialize",
-      ]
-    deploy:
-      replicas: 0
-      restart_policy:
-        condition: none
-
+  
   pull:
     <<: *command-base
     command: ["bash", "-c", "git -C /homepi pull && git -C /stacks pull"]

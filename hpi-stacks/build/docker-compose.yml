@@ -1,13 +1,16 @@
 x-build-base: &build-base
   image: ghcr.io/kaniko-build/dist/chainguard-forks-kaniko/executor:latest
+  # allows building and pushing even if dns isn't working
+  extra_hosts:
+    - "registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_LOCAL_IP_ADDRESS}"
   volumes:
     - homepi_repo:/homepi:ro
     - homepi_stacks:/stacks:ro
     - local_data_path:/local-data:ro
   networks:
     - webproxy-backend
-  dns:
-    - ${HPI_LOCAL_IP_ADDRESS}
+  # dns:
+  #   - ${HPI_LOCAL_IP_ADDRESS}
   labels:
     loggifly.monitor: "false"
   deploy:
@@ -60,9 +63,8 @@ services:
       - "--dockerfile=/homepi/hpi-stacks/command/Dockerfile"
       - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/hpi-command:latest"
       - "--context=dir:///homepi/hpi-stacks/command/"
-    environment:
-      - HPI_APP_UID=${HPI_APP_UID}
-      - HPI_APP_GID=${HPI_APP_GID}
+      - "--build-arg=HPI_APP_UID=${HPI_APP_UID}"
+      - "--build-arg=HPI_APP_GID=${HPI_APP_GID}"
 
   build-webproxy:
     <<: *build-base

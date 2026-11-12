@@ -52,5 +52,6 @@ if [[ -n "$GID_OPTION" ]]; then
 fi
 
 # build stack image(s) and push to local registry
-BUILD_COMPOSE_FILES=(-f "$FOLDER_NAME"/docker-compose.local.yml)
+BUILD_COMPOSE_FILES=(-f "$FOLDER_NAME"/docker-compose.yml)
+BUILD_COMPOSE_FILES+=( -f "$FOLDER_NAME"/docker-compose.local.yml)
 docker compose "${BUILD_COMPOSE_FILES[@]}" build --no-cache
