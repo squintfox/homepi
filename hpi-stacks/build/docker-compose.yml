@@ -43,19 +43,19 @@ x-command-base: &command-base
 services:
   # TODO: you should have a git pull on /stacks before building, otherwise you might
   # be building an old image
+  build-clone:
+    <<: *build-base
+    command:
+      - "--dockerfile=/stacks/clone/Dockerfile"
+      - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/clone:latest"
+      - "--context=dir:///stacks/clone/"
+
   build-scoreboard:
     <<: *build-base
     command:
       - "--dockerfile=/stacks/scoreboard/Dockerfile"
       - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/scoreboard:latest"
       - "--context=dir:///stacks/scoreboard/"
-
-  build-snipe-mcp:
-    <<: *build-base
-    command:
-      - "--dockerfile=/stacks/assets/mcp/Dockerfile"
-      - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/snipe-mcp:latest"
-      - "--context=dir:///stacks/assets/mcp/"
 
   build-command:
     <<: *build-base

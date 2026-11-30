@@ -1,10 +1,17 @@
 import argparse
+import logging
 import os
 import sys
 
 import requests
 from constants import CONFIG_PATH
 from stack import Stack
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s %(levelname)s %(name)s: %(message)s',
+)
+logger = logging.getLogger(__name__)
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
@@ -44,11 +51,11 @@ def set_technitium_token_from_env() -> None:
         response.raise_for_status()
         payload = response.json()
     except Exception as exc:
-        print(f"Unable to get Technitium token from {host}: {exc}")
+        logger.error('Unable to get Technitium token from %s: %s', host, exc)
         return
 
     if payload.get('status') != 'ok' or not payload.get('token'):
-        print(
+        logger.error(
             'Technitium login did not return a token: '
             f"{payload.get('errorMessage', payload)}"
         )
@@ -57,7 +64,7 @@ def set_technitium_token_from_env() -> None:
     token = str(payload['token'])
     os.environ['HPI_TECHNITIUM_TOKEN'] = token
     os.environ['TF_VAR_HPI_TECHNITIUM_TOKEN'] = token
-    print(
+    logger.info(
         'Loaded Technitium API token into HPI_TECHNITIUM_TOKEN and TF_VAR_HPI_TECHNITIUM_TOKEN.'
     )
 
@@ -79,19 +86,6 @@ base_config = base_stack.config
 if base_config:
     base_config.deploy_env()
 
-    # print("Current HomePi-related environment variables:")
-    # for key in sorted(os.environ):
-    #     if key.startswith(('HPI_', 'TF_VAR_', 'CFGT_')):
-    #         print(f"{key}=***")
-
-    # # TODO: Print contents of the .env file
-    # env_file_path = crit_stack.env_file
-    # try:
-    #     with open(env_file_path, 'r') as env_file:
-    #         print("\nContents of critical .env:")
-    #         print(env_file.read())
-    # except FileNotFoundError:
-    #     print(f"\nCritical .env file not found at: {env_file_path}")
 else:
     raise RuntimeError("Base config is required for setup but was not found.")
 
@@ -106,41 +100,41 @@ if initialize:
     )
     dns_initial.deploy_env_file(libraries=['homepi', 'homepi_shared'])
     if not dns_initial.deploy_stack():
-        print("DNS initialization deployment failed.", file=sys.stderr)
+        logger.error('DNS initialization deployment failed.')
         sys.exit(1)
-    print("First run detected. Exiting after DNS initialization.")
+    logger.info('First run detected. Exiting after DNS initialization.')
     sys.exit(0)
 
 if command_deploy_only:
     # command requires also build because build allows the image to push to the registry
     stacks = ['build', 'command']
     for stack in stacks:
-        print(f"Deploying {stack} stack.")
+        logger.info('Deploying %s stack.', stack)
         deploy_stack = Stack(
             name=stack,
             path=resolve_stack_path(stack),
             base_config=base_config,
         )
         if not deploy_stack.deploy_stack():
-            print(f"{stack} stack deployment failed.", file=sys.stderr)
+            logger.error('%s stack deployment failed.', stack)
             sys.exit(1)
-    print("Stack deployment completed. Exiting.")
+    logger.info('Stack deployment completed. Exiting.')
     sys.exit(0)
 
 for stack_name in base_config.get_value('homepi', 'hpi_stacks_enabled'):
-    print(f"\nDeploying stack: {stack_name}")
+    logger.info('Deploying stack: %s', stack_name)
     stack = Stack(
         name=stack_name,
         path=resolve_stack_path(stack_name),
         base_config=base_config,
     )
     if stack_name in base_config.get_value('homepi', 'hpi_skip_stack_deploy'):
-        print(f"Skipping Portainer deployment for {stack_name}.")
+        logger.info('Skipping Portainer deployment for %s.', stack_name)
         stack.deploy_env_file(libraries=['homepi', 'homepi_shared', stack_name])
         if not stack.migrate():
-            print(f"Migration failed for stack '{stack_name}'.", file=sys.stderr)
+            logger.error("Migration failed for stack '%s'.", stack_name)
             sys.exit(1)
     else:
         if not stack.deploy_stack():
-            print(f"Deployment failed for stack '{stack_name}'.", file=sys.stderr)
+            logger.error("Deployment failed for stack '%s'.", stack_name)
             sys.exit(1)
