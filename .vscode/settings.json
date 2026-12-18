@@ -16,7 +16,8 @@
     "**/*.egg-info": true
   },
   "code-runner.executorMap": {
-    "python": "uv run $fullFileName"
+    "python": "uv run $fullFileName",
+    "powershell": "pwsh -File $fullFileName"
   },
   "ruff.format.preview": true,
   "[python]": {

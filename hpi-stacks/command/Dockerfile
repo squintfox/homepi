@@ -5,10 +5,10 @@ ARG HPI_APP_UID=1000
 ARG HPI_APP_GID=1000
 # TODO: updatable
 # https://github.com/opentofu/opentofu/releases
-ARG OPENTOFU_VERSION=1.13.9
+ARG OPENTOFU_VERSION=1.13.12
 # TODO: updatable
 # https://github.com/bitwarden/clients/releases (specifically CLI)
-ARG BW_VERSION=2026.10.1
+ARG BW_VERSION=2026.11.2
 # TODO: updatable
 # https://github.com/portainer/portainerctl/releases
 ARG PORTAINERCTL_VERSION=1.0.0
@@ -33,9 +33,9 @@ RUN ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') \
 
 # install bitwarden cli
 RUN if [ "$(uname -m)" = "aarch64" ]; then \
-        BW_FILE="bw-linux-arm64-${BW_VERSION}.zip"; \
+        BW_FILE="bw-bit-linux-arm64-${BW_VERSION}.zip"; \
     else \
-        BW_FILE="bw-linux-${BW_VERSION}.zip"; \
+        BW_FILE="bw-bit-linux-${BW_VERSION}.zip"; \
     fi \
     && curl -fsSL --retry 5 --retry-delay 5 "https://github.com/bitwarden/clients/releases/download/cli-v${BW_VERSION}/${BW_FILE}" \
         -o /tmp/bw.zip \

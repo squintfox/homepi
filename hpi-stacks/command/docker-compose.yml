@@ -48,6 +48,11 @@ services:
       replicas: 0
       restart_policy:
         condition: none
+    labels:
+      swarm.cronjob.enable: "true"
+      # Start service every day at 12:30 AM
+      swarm.cronjob.schedule: "30 0 * * *"
+      swarm.cronjob.skip-running: "true"
 
 volumes:
   local_data_path:
