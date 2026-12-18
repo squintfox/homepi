@@ -1,3 +1,8 @@
+x-build-deploy-base: &build-deploy-base
+  replicas: 0
+  restart_policy:
+    condition: none
+
 x-build-base: &build-base
   image: ghcr.io/kaniko-build/dist/chainguard-forks-kaniko/executor:latest
   # allows building and pushing even if dns isn't working
@@ -13,15 +18,7 @@ x-build-base: &build-base
   #   - ${HPI_LOCAL_IP_ADDRESS}
   labels:
     loggifly.monitor: "false"
-  deploy:
-    replicas: 0
-    restart_policy:
-      condition: none
-    labels:
-      swarm.cronjob.enable: "true"
-      # Start service every day at 2 AM
-      swarm.cronjob.schedule: "0 2 * * *"
-      swarm.cronjob.skip-running: "true"
+  deploy: *build-deploy-base
 
 x-command-base: &command-base
   image: registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/hpi-command:latest
@@ -58,6 +55,12 @@ services:
       - "--dockerfile=/stacks/clone/Dockerfile"
       - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/clone:latest"
       - "--context=dir:///stacks/clone/"
+    deploy:
+      <<: *build-deploy-base
+      labels:
+        swarm.cronjob.enable: "true"
+        swarm.cronjob.schedule: "0 2 * * *"
+        swarm.cronjob.skip-running: "true"
 
   build-scoreboard:
     <<: *build-base
@@ -65,6 +68,12 @@ services:
       - "--dockerfile=/stacks/scoreboard/Dockerfile"
       - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/scoreboard:latest"
       - "--context=dir:///stacks/scoreboard/"
+    deploy:
+      <<: *build-deploy-base
+      labels:
+        swarm.cronjob.enable: "true"
+        swarm.cronjob.schedule: "10 2 * * *"
+        swarm.cronjob.skip-running: "true"
 
   build-command:
     <<: *build-base
@@ -74,6 +83,12 @@ services:
       - "--context=dir:///homepi/hpi-stacks/command/"
       - "--build-arg=HPI_APP_UID=${HPI_APP_UID}"
       - "--build-arg=HPI_APP_GID=${HPI_APP_GID}"
+    deploy:
+      <<: *build-deploy-base
+      labels:
+        swarm.cronjob.enable: "true"
+        swarm.cronjob.schedule: "20 2 * * *"
+        swarm.cronjob.skip-running: "true"
 
   build-webproxy:
     <<: *build-base
@@ -81,6 +96,12 @@ services:
       - "--dockerfile=/homepi/hpi-stacks/webproxy/Dockerfile"
       - "--destination=registry${HPI_HOSTNAME_SUFFIX}.${HPI_DNS_DOMAIN}:${HPI_HTTPS_PORT}/hpi-caddy:latest"
       - "--context=dir:///homepi/hpi-stacks/webproxy/"
+    deploy:
+      <<: *build-deploy-base
+      labels:
+        swarm.cronjob.enable: "true"
+        swarm.cronjob.schedule: "30 2 * * *"
+        swarm.cronjob.skip-running: "true"
 
   deploy-command:
     <<: *command-base
