@@ -46,9 +46,11 @@ docker service create \
 	--env HOME=/home/app \
 	--env UV_CACHE_DIR=/home/app/.cache/uv \
 	--env UV_LINK_MODE=copy \
+	--env CFGT_ALLOW_SHELL_COMMANDS=true \
 	--mount type=volume,src=homepi_repo,dst=/homepi \
 	--mount type=volume,src=homepi_stacks,dst=/stacks \
 	--mount type=volume,src=local_data_path,dst=/local-data \
+	--mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock,readonly \
 	--secret hpi_vault_token \
 	--secret hpi_portainer_token \
 	--secret hpi_desec_token \

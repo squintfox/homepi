@@ -3,12 +3,13 @@ services:
     image: crazymax/swarm-cronjob:latest
     dns:
       - ${HPI_LOCAL_IP_ADDRESS}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     environment:
       TZ: ${HPI_TIME_ZONE}
       LOG_LEVEL: 'info'
       LOG_JSON: 'false'
+      DOCKER_HOST: tcp://dockerproxy:2375
+    networks:
+      - webproxy-backend
     deploy:
       placement:
         constraints:
@@ -90,24 +91,31 @@ services:
     dns:
       - ${HPI_LOCAL_IP_ADDRESS}
     environment:
-      - CONTAINERS=1 # Allow access to viewing containers
-      - SERVICES=1 # Allow access to viewing services (necessary when using Docker Swarm)
-      - TASKS=1 # Allow access to viewing tasks (necessary when using Docker Swarm)
-      - CONFIGS=1 # Allow caddy to read Swarm configs through the proxy
-      - NETWORKS=1 # Allow reverse proxies to inspect attached networks
-      - SWARM=1 # Allow caddy to query Swarm state required for ingress discovery
-      - NODES=1 # Allow access to node metadata used by Swarm-aware lookups
-      - INFO=1 # Allow basic Docker daemon information lookups
-      - POST=0 # Disallow any POST requests (container creation, etc.) for security hardening
+      - HPI_APP_UID=${HPI_APP_UID:?HPI_APP_UID is required}
+      - HPI_DOCKER_GID=${HPI_DOCKER_GID:?HPI_DOCKER_GID is required}
+      - SOCKET_PATH=/docker.sock
+      - AUTH=1 # Allow registry authentication
+      - CONTAINERS=1
+      - DISTRIBUTION=1
+      - IMAGES=1
+      - SERVICES=1
+      - TASKS=1
+      - CONFIGS=1
+      - NETWORKS=1
+      - SWARM=1
+      - NODES=1
+      - INFO=1
+      - POST=1 # Enables writes for every client on webproxy-backend
       - LOG_LEVEL=notice
     networks:
       - webproxy-backend
-    # dns:
-    #   - 127.0.0.53
     # ports:
     #   - 127.0.0.1:2375:2375
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    configs:
+      - source: haproxy_cfg_template_02
+        target: /usr/local/etc/haproxy/haproxy.cfg.template
     deploy:
       placement:
         constraints:
@@ -117,3 +125,7 @@ networks:
   webproxy-backend:
     external: true
     name: webproxy-backend
+
+configs:
+  haproxy_cfg_template_02:
+    file: ./default_files/haproxy.cfg.template

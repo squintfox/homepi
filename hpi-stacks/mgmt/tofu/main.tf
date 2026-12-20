@@ -88,6 +88,10 @@ resource "portainer_stack" "hpi-mgmt" {
     value = var.HPI_APP_GID
   }
   env {
+    name  = "HPI_DOCKER_GID"
+    value = var.HPI_DOCKER_GID
+  }
+  env {
     name  = "HPI_TIME_ZONE"
     value = var.HPI_TIME_ZONE
   }

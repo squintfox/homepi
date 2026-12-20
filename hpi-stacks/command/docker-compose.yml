@@ -4,10 +4,12 @@ x-command-base: &command-base
     - homepi_repo:/homepi:rw
     - homepi_stacks:/stacks:rw
     - local_data_path:/local-data:rw
+    - /var/run/docker.sock:/var/run/docker.sock:ro
   environment:
     - HOME=/home/app
     - UV_CACHE_DIR=/home/app/.cache/uv
     - UV_LINK_MODE=copy
+    - CFGT_ALLOW_SHELL_COMMANDS=true
   networks:
     - webproxy-backend
   dns:

@@ -40,7 +40,8 @@ sudo apt install -y \
   console-setup \
   unattended-upgrades \
   sudo \
-  bash-completion && \
+  bash-completion \
+  argon2 && \
 sudo apt upgrade -y && \
 curl -fsSL https://get.docker.com | sh && \
 sudo usermod -aG docker $USER && \
@@ -94,10 +95,12 @@ sudo systemctl restart NetworkManager
 cp configtool_db.user.slim.yml configtool_db.user.yml
 
 # Make your updates
+
 # You should begin with only critical stacks enabled and all critical stacks added to skip deploy (this allows all env files to be set first)
+
 nano configtool_db.user.yml
 
-```bash
+# use preferred uid/gid if set in configtool
 ./local/build_command_local.sh --uid 1000 --gid 1000
 ./local/run_local_load.sh --initialize
 ./local/run_local_load.sh 
@@ -134,16 +137,25 @@ Log into <https://vault.[YOUR_DOMAIN]> and set an admin password.
 # Use the master password from Vaultwarden
 ./update_docker_secret.sh --secret hpi_vault_token
 ```
-Update `configtool_db.user.yml` and remove the skip deploy variable.
-
+---
+- Update `configtool_db.user.yml` and remove the skip deploy key.
+---
 ```bash
-./local/run_local_load.sh 
+./local/run_local_load.sh
+docker service scale hpi-build_build-command=1
+docker service scale hpi-build_build-webproxy=1
+```
+---
+- Let the services complete and let them push to the registry.
+---
+```bash
+docker service scale hpi-build_build-command=0
+docker service scale hpi-build_build-webproxy=0
 ./local/stop_setup_mode.sh
 ./local/run_local_load.sh --command-deploy-only
 ```
-Scale the build-command and build-webproxy services to 1 and let them push to the registry.
-
-Stop the setup mode services except hpi-mgmt and redeploy the stacks in portainer.  Then redeploy hpi-mgmt and stop setup mode.
+---
+- Stop the setup mode services except hpi-mgmt and redeploy the stacks in portainer.  Then redeploy hpi-mgmt and stop setup mode.
 
 ### DNS (Technitium)
 
@@ -155,6 +167,11 @@ Log into <https://dns.[YOUR_DOMAIN]> and change the admin password.
 
 ## Recommended Stacks
 
+Each stack's README lists its Vaultwarden items. See the
+[stack secret prerequisites](../homepi-stacks/README.md#shared-secret-prerequisites)
+and the READMEs in [core stacks](./hpi-stacks/) and
+[additional stacks](../homepi-stacks/).
+
 ### Seed Vaultwarden Secrets
 
 Create these items in Vaultwarden:
@@ -164,16 +181,20 @@ Create these items in Vaultwarden:
   - Folder: `homepi`
   - Username: [blank]
   - Password: `12345` (temporary)
+---
 - Secret: `hpi_speedtest_app_key`
   - Folder: `homepi`
   - Username: [blank]
   - Password: use `echo "$(openssl rand -base64 32)"` on the HomePi CLI to generate
+---
 - Secret: `hpi_speedtest_db`
   - Folder: `homepi`
   - Username: `speedtest`
   - Password: use the password generator (this is your Postgres password)
 
-Update `configtool_db.user.yml` and modify hpi_stacks_enabled to your list, or remove to accept defaults.
+---
+ - Update `configtool_db.user.yml` and modify hpi_stacks_enabled to your preferred list, or remove the key to accept defaults.
+---
 
 ### Monitoring (Beszel)
 
@@ -187,7 +208,6 @@ Log into <https://monitoring.[YOUR_DOMAIN]> and set an admin password.
   - Record the Public Key value
 - Update Vaultwarden secret `hpi_beszel_agent` with that Public Key value
 - Run hpi-command_load
-- Pull and Redeploy (may not be necessary)
 
 ### Speedtest Tracker
 
@@ -205,20 +225,3 @@ Create in Vaultwarden a new secret named `hpi_shepherd_registry`:
 - Folder: `homepi`
 - Username: [Docker Hub username]
 - Password: [Docker Hub password]
-
-### assets (Snipe-IT)
-
-```bash
-cd /var/opt/homepi/assets
-sudo chown -R 10000:homepi /var/opt/homepi/assets/app_storage/
-docker compose restart
-```
-
-Then in the site UI:
-
-1. Create Database Tables.
-2. Create User:
-   - Name: `HomePi Assets`
-   - Check Generate auto-incrementing asset tags
-   - Email domain: `[yourdomain.com]`
-3. Import each CSV file as its noted type.

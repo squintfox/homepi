@@ -1,5 +1,10 @@
 # This can be run to set up your local machine with all requirements (or update them)
 
+param([switch]$UpgradeDependencies)
+
+Push-Location $PSScriptRoot
+try {
+
 Write-Host ''
 Write-Host 'Please wait, installing/upgrading environment... (this may take a few minutes)'
 Write-Host ''
@@ -31,7 +36,7 @@ try {
 catch {
   Write-Host 'Git not available.'
 }
-if ($hasGit) {
+if ($hasGit -and [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
   # git needs to use Windows SSL to work easily with ssl intercept
   git config --global http.sslbackend schannel
 }
@@ -63,21 +68,36 @@ catch {
 $env:UV_SYSTEM_CERTS = 'true'
 # Install that Python version and upgrade to latest patch
 uv python install $PY_VERSION --force
+if (-not $?) { throw 'uv python install failed.' }
 uv python upgrade
+if (-not $?) { throw 'uv python upgrade failed.' }
 
 # create venv if it doesn't exist
 if (-not (Test-Path -Path '.venv')) {
     uv venv --python $PY_VERSION
+    if (-not $?) { throw 'uv venv failed.' }
 }
 # activate venv
-.venv\Scripts\activate
+. .\.venv\Scripts\Activate.ps1
+if (-not $?) { throw 'Virtual environment activation failed.' }
 
-# install/upgrade all dependencies
-uv sync --all-groups
+if ($UpgradeDependencies) {
+    Write-Host 'Updating uv lockfile and syncing dependencies...'
+    uv sync --all-groups --upgrade
+    if (-not $?) { throw 'uv sync --upgrade failed.' }
+} else {
+    uv sync --all-groups
+    if (-not $?) { throw 'uv sync failed.' }
+}
 
 # install git pre-commit hooks
 pre-commit install
+if (-not $?) { throw 'pre-commit install failed.' }
 
 Write-Host ''
 Write-Host 'Completed environment setup.'
 Write-Host ''
+}
+finally {
+    Pop-Location
+}

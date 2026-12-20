@@ -37,6 +37,9 @@ variable "HPI_APP_UID" {
 variable "HPI_APP_GID" {
   type        = string
 }
+variable "HPI_DOCKER_GID" {
+  type        = string
+}
 variable "HPI_TIME_ZONE" {
   type = string
 }

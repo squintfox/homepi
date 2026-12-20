@@ -9,14 +9,9 @@ project_root="$(cd -- "$script_dir/.." && pwd)"
 
 cd "$project_root"
 
-"$project_root/setup_venv.sh"
-
-echo 'Updating uv lockfile...'
-uv lock --upgrade
-
-"$project_root/setup_venv.sh"
+"$project_root/setup_venv.sh" --upgrade-dependencies
 
 echo 'Updating pre-commit...'
-pre-commit autoupdate
-pre-commit gc
-pre-commit clean
+"$project_root/.venv/bin/pre-commit" autoupdate
+"$project_root/.venv/bin/pre-commit" gc
+"$project_root/.venv/bin/pre-commit" clean

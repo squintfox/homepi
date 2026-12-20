@@ -27,6 +27,9 @@ services:
     dns:
       - ${HPI_LOCAL_IP_ADDRESS}
     environment:
+      - HPI_APP_UID=${HPI_APP_UID:?HPI_APP_UID is required}
+      - HPI_DOCKER_GID=${HPI_DOCKER_GID:?HPI_DOCKER_GID is required}
+      - SOCKET_PATH=/docker.sock
       - CONTAINERS=1 # Allow access to viewing containers
       - SERVICES=1 # Allow access to viewing services (necessary when using Docker Swarm)
       - TASKS=1 # Allow access to viewing tasks (necessary when using Docker Swarm)
@@ -43,6 +46,13 @@ services:
     #   - 127.0.0.1:2375:2375
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    configs:
+      - source: haproxy_cfg_template_02
+        target: /usr/local/etc/haproxy/haproxy.cfg.template
+
+configs:
+  haproxy_cfg_template_02:
+    file: ./default_files/haproxy.cfg.template
 
 networks:
   webproxy-backend:
