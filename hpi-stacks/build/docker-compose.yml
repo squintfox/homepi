@@ -49,6 +49,14 @@ x-command-base: &command-base
 services:
   # TODO: you should have a git pull on /stacks before building, otherwise you might
   # be building an old image
+  pull:
+    <<: *command-base
+    command: ["bash", "-c", "git -C /homepi pull && git -C /stacks pull"]
+    deploy:
+      replicas: 0
+      restart_policy:
+        condition: none
+  
   build-clone:
     <<: *build-base
     command:

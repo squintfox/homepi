@@ -7,6 +7,9 @@ ARG HPI_APP_GID=1000
 # https://github.com/opentofu/opentofu/releases
 ARG OPENTOFU_VERSION=1.13.12
 # TODO: updatable
+# https://github.com/gruntwork-io/terragrunt/releases
+ARG TERRAGRUNT_VERSION=1.2.4
+# TODO: updatable
 # https://github.com/bitwarden/clients/releases (specifically CLI)
 ARG BW_VERSION=2026.11.2
 # TODO: updatable, didn't wind up using
@@ -30,6 +33,22 @@ RUN apt-get update \
 RUN ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') \
     && curl -fsSL "https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}/tofu_${OPENTOFU_VERSION}_linux_${ARCH}.tar.gz" \
         | tar -xz -C /usr/local/bin tofu
+
+# install Terragrunt
+RUN case "$(uname -m)" in \
+        x86_64) ARCH=amd64 ;; \
+        aarch64) ARCH=arm64 ;; \
+        *) echo "Unsupported Terragrunt architecture" >&2; exit 1 ;; \
+    esac \
+    && cd /tmp \
+    && curl -fsSL "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_${ARCH}" \
+        -o "terragrunt_linux_${ARCH}" \
+    && curl -fsSL "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/SHA256SUMS" \
+        -o terragrunt-SHA256SUMS \
+    && grep "  terragrunt_linux_${ARCH}$" terragrunt-SHA256SUMS > terragrunt-checksum \
+    && sha256sum -c terragrunt-checksum \
+    && install -m 0755 "terragrunt_linux_${ARCH}" /usr/local/bin/terragrunt \
+    && rm "terragrunt_linux_${ARCH}" terragrunt-SHA256SUMS terragrunt-checksum
 
 # install bitwarden cli
 RUN if [ "$(uname -m)" = "aarch64" ]; then \

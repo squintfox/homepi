@@ -6,6 +6,12 @@ configtool_db.user.yml
 # for python environment dev
 .venv*/
 __pycache__/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+test-results/
 
 # Terraform state and lock files
 **/*.tfstate

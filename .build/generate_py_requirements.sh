@@ -12,6 +12,6 @@ cd "$project_root"
 "$project_root/setup_venv.sh" --upgrade-dependencies
 
 echo 'Updating pre-commit...'
-"$project_root/.venv/bin/pre-commit" autoupdate
-"$project_root/.venv/bin/pre-commit" gc
-"$project_root/.venv/bin/pre-commit" clean
+pre-commit autoupdate
+pre-commit gc
+pre-commit clean

@@ -9,6 +9,19 @@ from tofupy.tofu import Tofu
 
 logger = logging.getLogger(__name__)
 migrate_logger = logging.getLogger('migrate')
+terragrunt_logger = logging.getLogger('terragrunt')
+
+
+def _log_subprocess_output(
+    output_logger: logging.Logger, stdout: str | None, stderr: str | None, *, failed: bool
+) -> None:
+    if stdout:
+        for line in stdout.splitlines():
+            output_logger.info('%s', line)
+    if stderr:
+        level = logging.ERROR if failed else logging.WARNING
+        for line in stderr.splitlines():
+            output_logger.log(level, '%s', line)
 
 
 class Stack:
@@ -105,12 +118,9 @@ class Stack:
                     text=True,
                     cwd=self._path,
                 )
-                if result.stdout:
-                    for line in result.stdout.splitlines():
-                        migrate_logger.info('%s', line)
-                if result.stderr:
-                    for line in result.stderr.splitlines():
-                        migrate_logger.warning('%s', line)
+                _log_subprocess_output(
+                    migrate_logger, result.stdout, result.stderr, failed=False
+                )
                 return True
             except FileNotFoundError:
                 logger.error(
@@ -124,12 +134,7 @@ class Stack:
                     self.name,
                     exc.returncode,
                 )
-                if exc.stdout:
-                    for line in exc.stdout.splitlines():
-                        migrate_logger.info('%s', line)
-                if exc.stderr:
-                    for line in exc.stderr.splitlines():
-                        migrate_logger.error('%s', line)
+                _log_subprocess_output(migrate_logger, exc.stdout, exc.stderr, failed=True)
                 return False
         else:
             logger.warning(
@@ -175,10 +180,50 @@ class Stack:
 
         # self.deploy_env_file(libraries=[self.name, 'homepi_shared'])
 
+        terragrunt_config = os.path.join(self.tofu_path, 'terragrunt.hcl')
+        uses_terragrunt = os.path.isfile(terragrunt_config)
+        if uses_terragrunt:
+            logger.info('Initializing Terragrunt for stack "%s"', self.name)
+            try:
+                result = subprocess.run(
+                    [
+                        'terragrunt',
+                        'run',
+                        '--experiment',
+                        'no-dot-terragrunt-cache',
+                        '--non-interactive',
+                        '--',
+                        'init',
+                        '-input=false',
+                        '-no-color',
+                    ],
+                    cwd=self.tofu_path,
+                    env={**os.environ, 'TF_IN_AUTOMATION': '1'},
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                _log_subprocess_output(
+                    terragrunt_logger, result.stdout, result.stderr, failed=False
+                )
+            except OSError as exc:
+                logger.error('Unable to run Terragrunt for stack "%s": %s', self.name, exc)
+                return False
+            except subprocess.CalledProcessError as exc:
+                logger.error(
+                    'Terragrunt initialization failed for stack "%s" (exit code %s)',
+                    self.name,
+                    exc.returncode,
+                )
+                _log_subprocess_output(
+                    terragrunt_logger, exc.stdout, exc.stderr, failed=True
+                )
+                return False
+
         # Initialize a workspace
         workspace = Tofu(cwd=self.tofu_path)
-        # Initialize Terraform
-        workspace.init()
+        if not uses_terragrunt:
+            workspace.init()
 
         # Validate configuration
         validation = workspace.validate()
