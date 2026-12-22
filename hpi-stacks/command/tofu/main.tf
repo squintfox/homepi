@@ -51,6 +51,7 @@ resource "portainer_stack" "hpi-command" {
 
   git_repository_authentication = false
   prune                         = true
+  stack_webhook                 = true
 
   # EDIT: 
   env {
@@ -93,3 +94,17 @@ resource "portainer_stack" "hpi-command" {
     ignore_changes = [repository_reference_name]
   }
 }
+
+# Do not enable on command, it will cause the running service to be terminated unexpectedly
+
+# resource "terraform_data" "redeploy_trigger" {
+#   triggers_replace = timestamp()
+# }
+
+# resource "portainer_webhook_execute" "redeploy" {
+#   stack_id = portainer_stack.hpi-command.webhook_id
+
+#   lifecycle {
+#     replace_triggered_by = [terraform_data.redeploy_trigger]
+#   }
+# }

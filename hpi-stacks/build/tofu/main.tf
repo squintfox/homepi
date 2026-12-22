@@ -48,6 +48,7 @@ resource "portainer_stack" "hpi-build" {
 
   git_repository_authentication = false
   prune                         = true
+  stack_webhook                 = true
 
   env {
     name  = "HPI_DNS_DOMAIN"
@@ -76,5 +77,17 @@ resource "portainer_stack" "hpi-build" {
 
   lifecycle {
     ignore_changes = [repository_reference_name]
+  }
+}
+
+resource "terraform_data" "redeploy_trigger" {
+  triggers_replace = timestamp()
+}
+
+resource "portainer_webhook_execute" "redeploy" {
+  stack_id = portainer_stack.hpi-build.webhook_id
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.redeploy_trigger]
   }
 }

@@ -1,5 +1,5 @@
 # can't easily use Alpine with Bitwarden cli, so use Debian-based instead
-FROM astral/uv:python3.14-bookworm-slim
+FROM astral/uv:python3.15-trixie-slim
 
 ARG HPI_APP_UID=1000
 ARG HPI_APP_GID=1000
@@ -9,9 +9,9 @@ ARG OPENTOFU_VERSION=1.13.12
 # TODO: updatable
 # https://github.com/bitwarden/clients/releases (specifically CLI)
 ARG BW_VERSION=2026.11.2
-# TODO: updatable
+# TODO: updatable, didn't wind up using
 # https://github.com/portainer/portainerctl/releases
-ARG PORTAINERCTL_VERSION=1.0.0
+# ARG PORTAINERCTL_VERSION=1.0.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

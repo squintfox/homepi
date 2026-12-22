@@ -96,12 +96,14 @@ services:
       - SOCKET_PATH=/docker.sock
       - AUTH=1 # Allow registry authentication
       - CONTAINERS=1
+      - EXEC=1
       - DISTRIBUTION=1
       - IMAGES=1
       - SERVICES=1
       - TASKS=1
       - CONFIGS=1
       - NETWORKS=1
+      - VOLUMES=1
       - SWARM=1
       - NODES=1
       - INFO=1

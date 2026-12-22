@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - webproxy.default
+
+  config:
+    webproxy:
+      default: {}

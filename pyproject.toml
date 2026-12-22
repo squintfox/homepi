@@ -27,9 +27,9 @@ Source = "https://github.com/squintfox/homepi/"
 default-groups = []
 
 [tool.uv.sources]
-configtool = { git = "https://github.com/squintfox/configtool" }
-configtool-client = { git = "https://github.com/squintfox/configtool", subdirectory = "configtool-client" }
-configtool-secrets = { git = "https://github.com/squintfox/configtool", subdirectory = "configtool-secrets" }
+configtool = { url = "https://github.com/squintfox/configtool/releases/download/v3.0.10/configtool-3.0.10-py3-none-any.whl" }
+configtool-client = { url = "https://github.com/squintfox/configtool/releases/download/v3.0.10/configtool_client-3.0.10-py3-none-any.whl" }
+configtool-secrets = { url = "https://github.com/squintfox/configtool/releases/download/v3.0.10/configtool_secrets-3.0.10-py3-none-any.whl" }
 
 [tool.black]
 line-length = 92

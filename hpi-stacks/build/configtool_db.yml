@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - build.default
+
+  config:
+    build:
+      default: {}

@@ -8,6 +8,7 @@ from constants import *
 from tofupy.tofu import Tofu
 
 logger = logging.getLogger(__name__)
+migrate_logger = logging.getLogger('migrate')
 
 
 class Stack:
@@ -69,6 +70,9 @@ class Stack:
             stack_config.deploy_env()
 
             if os.path.exists(self.config_file_user):
+                logger.info(
+                    f"User config found for stack '{self.name}' at: {self.config_file_user}"
+                )
                 try:
                     stack_user_config = Config(
                         local_file_path=os.path.join(CONFIG_PATH, 'configtool.yml'),
@@ -84,10 +88,6 @@ class Stack:
                         f"Skipping invalid user config for stack '{self.name}' at "
                         f"{self.config_file_user}: {exc}"
                     )
-            else:
-                logger.info(
-                    f"No user config found for stack '{self.name}' at: {self.config_file_user}"
-                )
         else:
             logger.warning(
                 f"No config found for stack '{self.name}' at: {self.config_file}. Returning empty config."
@@ -106,9 +106,11 @@ class Stack:
                     cwd=self._path,
                 )
                 if result.stdout:
-                    logger.info('%s', result.stdout.rstrip())
+                    for line in result.stdout.splitlines():
+                        migrate_logger.info('%s', line)
                 if result.stderr:
-                    logger.warning('%s', result.stderr.rstrip())
+                    for line in result.stderr.splitlines():
+                        migrate_logger.warning('%s', line)
                 return True
             except FileNotFoundError:
                 logger.error(
@@ -123,9 +125,11 @@ class Stack:
                     exc.returncode,
                 )
                 if exc.stdout:
-                    logger.info('%s', exc.stdout.rstrip())
+                    for line in exc.stdout.splitlines():
+                        migrate_logger.info('%s', line)
                 if exc.stderr:
-                    logger.error('%s', exc.stderr.rstrip())
+                    for line in exc.stderr.splitlines():
+                        migrate_logger.error('%s', line)
                 return False
         else:
             logger.warning(

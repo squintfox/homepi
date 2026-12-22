@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - command.default
+
+  config:
+    command:
+      default: {}

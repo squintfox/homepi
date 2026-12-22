@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - mgmt.default
+
+  config:
+    mgmt:
+      default: {}

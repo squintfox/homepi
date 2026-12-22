@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - vault.default
+
+  config:
+    vault:
+      default: {}

@@ -1,0 +1,8 @@
+homepi:
+  environments:
+    base:
+      - dns.default
+
+  config:
+    dns:
+      default: {}

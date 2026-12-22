@@ -117,7 +117,7 @@ if command_deploy_only:
         )
         if not deploy_stack.deploy_stack():
             logger.error('%s stack deployment failed.', stack)
-            sys.exit(1)
+            # sys.exit(1)
     logger.info('Stack deployment completed. Exiting.')
     sys.exit(0)
 
@@ -133,8 +133,8 @@ for stack_name in base_config.get_value('homepi', 'hpi_stacks_enabled'):
         stack.deploy_env_file(libraries=['homepi', 'homepi_shared', stack_name])
         if not stack.migrate():
             logger.error("Migration failed for stack '%s'.", stack_name)
-            sys.exit(1)
+            # sys.exit(1)
     else:
         if not stack.deploy_stack():
             logger.error("Deployment failed for stack '%s'.", stack_name)
-            sys.exit(1)
+            # sys.exit(1)
