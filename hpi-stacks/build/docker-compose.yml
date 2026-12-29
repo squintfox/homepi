@@ -67,7 +67,7 @@ services:
       <<: *build-deploy-base
       labels:
         swarm.cronjob.enable: "true"
-        swarm.cronjob.schedule: "0 2 * * *"
+        swarm.cronjob.schedule: "0 2 * * 4"
         swarm.cronjob.skip-running: "true"
 
   build-scoreboard:
@@ -80,7 +80,7 @@ services:
       <<: *build-deploy-base
       labels:
         swarm.cronjob.enable: "true"
-        swarm.cronjob.schedule: "10 2 * * *"
+        swarm.cronjob.schedule: "10 2 * * 4"
         swarm.cronjob.skip-running: "true"
 
   build-command:
@@ -95,7 +95,7 @@ services:
       <<: *build-deploy-base
       labels:
         swarm.cronjob.enable: "true"
-        swarm.cronjob.schedule: "20 2 * * *"
+        swarm.cronjob.schedule: "20 2 * * 4"
         swarm.cronjob.skip-running: "true"
 
   build-webproxy:
@@ -108,7 +108,7 @@ services:
       <<: *build-deploy-base
       labels:
         swarm.cronjob.enable: "true"
-        swarm.cronjob.schedule: "30 2 * * *"
+        swarm.cronjob.schedule: "30 2 * * 4"
         swarm.cronjob.skip-running: "true"
 
   deploy-command:

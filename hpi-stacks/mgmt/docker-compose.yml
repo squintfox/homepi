@@ -23,9 +23,9 @@ services:
     user: ${HPI_APP_UID}:${HPI_APP_GID}
     environment:
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
-      REGISTRY_LOG_LEVEL: info
-      REGISTRY_LOG_FORMAT: text
-      # REGISTRY_LOG_ACCESSLOG_DISABLED: "true"
+      REGISTRY_LOG_LEVEL: warn
+      REGISTRY_LOG_FORMATTER: text
+      REGISTRY_LOG_ACCESSLOG_DISABLED: "true"
     volumes:
       - ${HPI_LOCAL_DATA_PATH}/registry:/var/lib/registry
     # ports:

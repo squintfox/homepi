@@ -9,6 +9,7 @@
     "charliermarsh.ruff",
     "tamasfe.even-better-toml",
     "redhat.vscode-yaml",
-    "opentofu.vscode-opentofu"
+    "opentofu.vscode-opentofu",
+    "gruntwork.terragrunt-ls"
   ]
 }

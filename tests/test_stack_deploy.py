@@ -1,4 +1,5 @@
 import logging
+import os
 import subprocess
 import sys
 import tempfile
@@ -28,12 +29,14 @@ class StackDeployTests(unittest.TestCase):
             SimpleNamespace(errored=False),
         )
 
-    def test_terragrunt_initializes_before_tofupy(self):
+    def test_terragrunt_initializes_then_tofupy_uses_cache_workspace(self):
         (self.tofu_path / 'terragrunt.hcl').touch()
+        cache_workspace = self.tofu_path / '.terragrunt-cache' / 'source' / 'module'
         with (
             patch.object(self.stack, 'migrate', return_value=True),
             patch('stack.subprocess.run') as run,
             patch('stack.Tofu', return_value=self.workspace) as tofu,
+            patch.object(self.stack, '_terragrunt_workspace', return_value=cache_workspace),
             patch.dict('os.environ', {'TF_VAR_TEST': 'value'}),
         ):
             run.return_value = subprocess.CompletedProcess([], 0, stdout='', stderr='')
@@ -46,11 +49,11 @@ class StackDeployTests(unittest.TestCase):
             [
                 'terragrunt',
                 'run',
-                '--experiment',
-                'no-dot-terragrunt-cache',
+                '--all',
                 '--non-interactive',
                 '--',
                 'init',
+                '-upgrade',
                 '-input=false',
                 '-no-color',
             ],
@@ -59,9 +62,22 @@ class StackDeployTests(unittest.TestCase):
         self.assertTrue(kwargs['check'])
         self.assertEqual(kwargs['env']['TF_VAR_TEST'], 'value')
         self.assertEqual(kwargs['env']['TF_IN_AUTOMATION'], '1')
-        tofu.assert_called_once_with(cwd=str(self.tofu_path))
+        tofu.assert_called_once_with(cwd=cache_workspace)
         self.workspace.init.assert_not_called()
         self.workspace.validate.assert_called_once()
+
+    def test_terragrunt_workspace_uses_latest_initialized_cache(self):
+        cache_root = self.tofu_path / '.terragrunt-cache'
+        old_workspace = cache_root / 'old-source' / 'old-module'
+        new_workspace = cache_root / 'new-source' / 'new-module'
+        for index, workspace in enumerate((old_workspace, new_workspace)):
+            (workspace / '.terraform').mkdir(parents=True)
+            (workspace / '.terragrunt-source-manifest').touch()
+            fingerprint = workspace / '.terraform' / 'terragrunt-init-fingerprint'
+            fingerprint.touch()
+            os.utime(fingerprint, ns=(index + 1, index + 1))
+
+        self.assertEqual(self.stack._terragrunt_workspace(), new_workspace)
 
     def test_plain_opentofu_still_uses_tofupy_init(self):
         with (
@@ -93,6 +109,11 @@ class StackDeployTests(unittest.TestCase):
                     side_effect=failure if failed else None,
                 ),
                 patch('stack.Tofu', return_value=self.workspace),
+                patch.object(
+                    self.stack,
+                    '_terragrunt_workspace',
+                    return_value=self.tofu_path / '.terragrunt-cache' / 'source' / 'module',
+                ),
                 self.assertLogs(level=logging.INFO) as captured,
             ):
                 self.assertEqual(self.stack.deploy_stack(), not failed)

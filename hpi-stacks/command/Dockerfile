@@ -5,7 +5,7 @@ ARG HPI_APP_UID=1000
 ARG HPI_APP_GID=1000
 # TODO: updatable
 # https://github.com/opentofu/opentofu/releases
-ARG OPENTOFU_VERSION=1.13.12
+ARG OPENTOFU_VERSION=1.13.13
 # TODO: updatable
 # https://github.com/gruntwork-io/terragrunt/releases
 ARG TERRAGRUNT_VERSION=1.2.4

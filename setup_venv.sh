@@ -67,7 +67,7 @@ else
 fi
 
 # install local pre-commit hooks
-.venv/bin/pre-commit install
+pre-commit install
 
 echo ""
 echo "Completed environment setup."

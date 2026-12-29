@@ -1,6 +1,7 @@
 import logging
 import os
 import subprocess
+from pathlib import Path
 
 from configtool.errors import InvalidCommandOutputError
 from configtool_client import Config
@@ -167,6 +168,22 @@ class Stack:
         if detail:
             logger.error('%s detail: %s', prefix, detail)
 
+    def _terragrunt_workspace(self) -> Path:
+        cache_path = Path(self.tofu_path) / '.terragrunt-cache'
+        candidates = []
+        for manifest in cache_path.glob('*/**/.terragrunt-source-manifest'):
+            workspace = manifest.parent
+            fingerprint = workspace / '.terraform' / 'terragrunt-init-fingerprint'
+            if fingerprint.is_file():
+                candidates.append((fingerprint.stat().st_mtime_ns, workspace))
+
+        if not candidates:
+            raise RuntimeError(
+                f'Terragrunt initialization did not create a cache workspace under {cache_path}'
+            )
+
+        return max(candidates, key=lambda candidate: candidate[0])[1]
+
     def deploy_stack(self) -> bool:
         """Deploy the stack using OpenTofu."""
         logger.info('Deploy target stack: "%s" at %s', self.name, self.tofu_path)
@@ -189,11 +206,11 @@ class Stack:
                     [
                         'terragrunt',
                         'run',
-                        '--experiment',
-                        'no-dot-terragrunt-cache',
+                        '--all',
                         '--non-interactive',
                         '--',
                         'init',
+                        '-upgrade',
                         '-input=false',
                         '-no-color',
                     ],
@@ -206,6 +223,7 @@ class Stack:
                 _log_subprocess_output(
                     terragrunt_logger, result.stdout, result.stderr, failed=False
                 )
+                workspace_path = self._terragrunt_workspace()
             except OSError as exc:
                 logger.error('Unable to run Terragrunt for stack "%s": %s', self.name, exc)
                 return False
@@ -219,9 +237,14 @@ class Stack:
                     terragrunt_logger, exc.stdout, exc.stderr, failed=True
                 )
                 return False
+            except RuntimeError as exc:
+                logger.error('%s', exc)
+                return False
+        else:
+            workspace_path = Path(self.tofu_path)
 
         # Initialize a workspace
-        workspace = Tofu(cwd=self.tofu_path)
+        workspace = Tofu(cwd=workspace_path)
         if not uses_terragrunt:
             workspace.init()
 
